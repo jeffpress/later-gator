@@ -1,0 +1,191 @@
+---
+import Layout from "../layouts/Layout.astro";
+import { getArticles } from "../lib/db";
+import type { Article } from "../lib/types";
+
+let articles: Article[] = [];
+let error: string | null = null;
+
+try {
+  const runtime = Astro.locals.runtime;
+  const db = runtime.env.DB;
+  articles = await getArticles(db);
+} catch (e: any) {
+  error = e?.message || String(e);
+  console.error("Failed to load articles:", e);
+}
+---
+
+<Layout title="Later Gator - Your Reading List">
+  {error && (
+    <div class="mb-4 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-red-700 dark:text-red-300 text-sm">
+      <strong>Error:</strong> {error}
+    </div>
+  )}
+  <!-- Save Article Form -->
+  <div class="mb-8">
+    <form id="save-form" class="flex gap-3">
+      <input
+        type="url"
+        id="url-input"
+        name="url"
+        placeholder="Paste a URL to save for later..."
+        required
+        class="flex-1 px-4 py-3 rounded-lg border border-[var(--color-border)] dark:border-[var(--color-border-dark)] bg-[var(--color-surface)] dark:bg-[var(--color-surface-dark)] text-[var(--color-text)] dark:text-[var(--color-text-dark)] placeholder-[var(--color-text-muted)] dark:placeholder-[var(--color-text-muted-dark)] focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)] dark:focus:ring-[var(--color-accent-dark)] transition-all"
+      />
+      <button
+        type="submit"
+        id="save-btn"
+        class="px-6 py-3 bg-[var(--color-accent)] dark:bg-[var(--color-accent-dark)] text-white dark:text-gray-900 rounded-lg font-medium hover:opacity-90 transition-opacity disabled:opacity-50"
+      >
+        Save
+      </button>
+    </form>
+    <div id="save-status" class="mt-2 text-sm hidden"></div>
+  </div>
+
+  <!-- Articles List -->
+  {articles.length === 0 ? (
+    <div class="text-center py-16">
+      <p class="text-5xl mb-4">🐊</p>
+      <h2 class="text-xl font-semibold mb-2">No articles yet</h2>
+      <p class="text-[var(--color-text-muted)] dark:text-[var(--color-text-muted-dark)]">
+        Paste a URL above to save your first article.
+      </p>
+    </div>
+  ) : (
+    <div class="space-y-1">
+      {articles.map((article) => (
+        <article class="group flex items-start gap-4 p-4 rounded-lg hover:bg-[var(--color-surface)] dark:hover:bg-[var(--color-surface-dark)] transition-colors">
+          <div class="flex-1 min-w-0">
+            {article.parse_status === "parsed" ? (
+              <a
+                href={`/read/${article.id}`}
+                class="block text-base font-medium hover:text-[var(--color-accent)] dark:hover:text-[var(--color-accent-dark)] transition-colors truncate"
+              >
+                {article.title || "Untitled"}
+              </a>
+            ) : (
+              <a
+                href={article.original_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="block text-base font-medium hover:text-[var(--color-accent)] dark:hover:text-[var(--color-accent-dark)] transition-colors truncate"
+              >
+                {article.title || article.original_url}
+                {article.parse_status === "failed" && (
+                  <span class="ml-2 text-xs text-amber-500 font-normal">bookmark only</span>
+                )}
+              </a>
+            )}
+            <div class="flex items-center gap-2 mt-1 text-sm text-[var(--color-text-muted)] dark:text-[var(--color-text-muted-dark)]">
+              <span>{article.domain}</span>
+              {article.estimated_read_minutes && (
+                <>
+                  <span>·</span>
+                  <span>{article.estimated_read_minutes} min read</span>
+                </>
+              )}
+              <span>·</span>
+              <span>{new Date(article.created_at * 1000).toLocaleDateString()}</span>
+              {article.read_status === "archived" && (
+                <>
+                  <span>·</span>
+                  <span class="text-green-600 dark:text-green-400">read</span>
+                </>
+              )}
+            </div>
+          </div>
+          <div class="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+            <button
+              data-action="toggle"
+              data-id={article.id}
+              class="p-2 rounded hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+              title={article.read_status === "unread" ? "Mark as read" : "Mark as unread"}
+            >
+              {article.read_status === "unread" ? (
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                </svg>
+              ) : (
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" />
+                </svg>
+              )}
+            </button>
+            <button
+              data-action="delete"
+              data-id={article.id}
+              class="p-2 rounded hover:bg-red-50 dark:hover:bg-red-900/20 text-red-500 transition-colors"
+              title="Delete article"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              </svg>
+            </button>
+          </div>
+        </article>
+      ))}
+    </div>
+  )}
+</Layout>
+
+<script is:inline>
+  // Save article form
+  document.getElementById("save-form")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const input = document.getElementById("url-input");
+    const btn = document.getElementById("save-btn");
+    const status = document.getElementById("save-status");
+    const url = input?.value?.trim();
+
+    if (!url) return;
+
+    btn.disabled = true;
+    btn.textContent = "Saving...";
+    status.className = "mt-2 text-sm";
+    status.textContent = "Fetching and parsing article...";
+
+    try {
+      const res = await fetch("/api/articles", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url }),
+      });
+
+      if (res.ok) {
+        status.textContent = "Saved! Refreshing...";
+        status.className = "mt-2 text-sm text-green-600 dark:text-green-400";
+        input.value = "";
+        setTimeout(() => window.location.reload(), 500);
+      } else {
+        const data = await res.json();
+        status.textContent = data.error || "Failed to save article";
+        status.className = "mt-2 text-sm text-red-500";
+      }
+    } catch (err) {
+      status.textContent = "Network error. Please try again.";
+      status.className = "mt-2 text-sm text-red-500";
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Save";
+    }
+  });
+
+  // Article actions (toggle status, delete)
+  document.querySelectorAll("[data-action]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const action = btn.dataset.action;
+      const id = btn.dataset.id;
+
+      if (action === "delete" && !confirm("Delete this article?")) return;
+
+      const method = action === "delete" ? "DELETE" : "PATCH";
+      const res = await fetch(`/api/articles/${id}`, { method });
+
+      if (res.ok) {
+        window.location.reload();
+      }
+    });
+  });
+</script>

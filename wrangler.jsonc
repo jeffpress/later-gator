@@ -1,0 +1,29 @@
+{
+	"name": "later-gator",
+	"main": "dist/_worker.js/index.js",
+	"compatibility_date": "2026-02-17",
+	"compatibility_flags": [
+		"nodejs_compat"
+	],
+	"assets": {
+		"binding": "ASSETS",
+		"directory": "./dist",
+		"not_found_handling": "404-page"
+	},
+	"observability": {
+		"enabled": true
+	},
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "later-gator-db",
+			"database_id": "963028f6-b44e-4c83-81bc-6851bd86f6ad"
+		}
+	],
+	"r2_buckets": [
+		{
+			"binding": "R2",
+			"bucket_name": "later-gator-content"
+		}
+	]
+}

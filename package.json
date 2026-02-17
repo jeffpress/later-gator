@@ -1,0 +1,26 @@
+{
+  "name": "later-gator",
+  "type": "module",
+  "version": "0.0.1",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "deploy": "astro build && wrangler pages deploy dist",
+    "db:migrate": "wrangler d1 execute later-gator-db --file=./migrations/0001_initial.sql",
+    "db:migrate:local": "wrangler d1 execute later-gator-db --local --file=./migrations/0001_initial.sql",
+    "astro": "astro"
+  },
+  "dependencies": {
+    "@astrojs/cloudflare": "^12.6.12",
+    "@mozilla/readability": "^0.6.0",
+    "@tailwindcss/typography": "^0.5.19",
+    "@tailwindcss/vite": "^4.1.18",
+    "astro": "^5.17.1",
+    "linkedom": "^0.18.12",
+    "tailwindcss": "^4.1.18"
+  },
+  "devDependencies": {
+    "wrangler": "^4.65.0"
+  }
+}

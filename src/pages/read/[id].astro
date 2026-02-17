@@ -1,0 +1,98 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import { getArticleContent } from "../../lib/db";
+
+const { id } = Astro.params;
+const runtime = Astro.locals.runtime;
+const db = runtime.env.DB;
+const r2 = runtime.env.R2;
+
+if (!id) {
+  return Astro.redirect("/");
+}
+
+const result = await getArticleContent(db, r2, id);
+
+if (!result) {
+  return Astro.redirect("/");
+}
+
+const { article, content } = result;
+
+// If article failed to parse, redirect to original URL
+if (article.parse_status === "failed" || !content) {
+  return Astro.redirect(article.original_url);
+}
+---
+
+<Layout title={`${article.title || "Article"} - Later Gator`}>
+  <!-- Back link -->
+  <a
+    href="/"
+    class="inline-flex items-center gap-1 text-sm text-[var(--color-text-muted)] dark:text-[var(--color-text-muted-dark)] hover:text-[var(--color-accent)] dark:hover:text-[var(--color-accent-dark)] transition-colors mb-8"
+  >
+    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+    </svg>
+    Back to library
+  </a>
+
+  <!-- Article header -->
+  <header class="mb-8">
+    <h1 class="text-3xl font-bold leading-tight mb-3">
+      {article.title || "Untitled"}
+    </h1>
+    <div class="flex flex-wrap items-center gap-2 text-sm text-[var(--color-text-muted)] dark:text-[var(--color-text-muted-dark)]">
+      {article.byline && <span>{article.byline}</span>}
+      {article.byline && <span>·</span>}
+      <a
+        href={article.original_url}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="hover:text-[var(--color-accent)] dark:hover:text-[var(--color-accent-dark)] transition-colors underline decoration-dotted"
+      >
+        {article.domain}
+      </a>
+      {article.estimated_read_minutes && (
+        <>
+          <span>·</span>
+          <span>{article.estimated_read_minutes} min read</span>
+        </>
+      )}
+    </div>
+  </header>
+
+  <!-- Cover image -->
+  {article.cover_image_url && (
+    <img
+      src={article.cover_image_url}
+      alt=""
+      class="w-full rounded-lg mb-8 max-h-96 object-cover"
+      loading="lazy"
+    />
+  )}
+
+  <!-- Article content -->
+  <article
+    class="prose prose-lg dark:prose-invert max-w-none prose-a:text-[var(--color-accent)] dark:prose-a:text-[var(--color-accent-dark)] prose-img:rounded-lg"
+    set:html={content}
+  />
+
+  <!-- Footer -->
+  <footer class="mt-12 pt-8 border-t border-[var(--color-border)] dark:border-[var(--color-border-dark)] flex items-center justify-between">
+    <a
+      href="/"
+      class="text-sm text-[var(--color-text-muted)] dark:text-[var(--color-text-muted-dark)] hover:text-[var(--color-accent)] dark:hover:text-[var(--color-accent-dark)] transition-colors"
+    >
+      ← Back to library
+    </a>
+    <a
+      href={article.original_url}
+      target="_blank"
+      rel="noopener noreferrer"
+      class="text-sm text-[var(--color-text-muted)] dark:text-[var(--color-text-muted-dark)] hover:text-[var(--color-accent)] dark:hover:text-[var(--color-accent-dark)] transition-colors"
+    >
+      View original →
+    </a>
+  </footer>
+</Layout>
